@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doggy Bag</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A5%A1%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f6f5f1; --panel:#ffffff; --fg:#1c1c1a; --muted:#6b6a64; --line:#e2dfd6;
+  --soft:#f0eee8; --accent:#2b5f8f; --accent-fg:#ffffff; --accent-soft:#e4edf6;
+  --ok:#2d7a4b; --ok-soft:#e3f2e8; --warn:#9a5a12; --warn-soft:#fbefdc;
+  --bad:#a8352b; --bad-soft:#f8e3e0; --code:#1f2328; --code-fg:#d8dee4;
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#141413; --panel:#1d1d1b; --fg:#e9e7e1; --muted:#9b998f; --line:#302f2b;
+    --soft:#262522; --accent:#7eb0e0; --accent-fg:#0f1a24; --accent-soft:#1d2a36;
+    --ok:#6cc58d; --ok-soft:#1b2c21; --warn:#e2a95c; --warn-soft:#30261a;
+    --bad:#ec8378; --bad-soft:#341f1c; --code:#0e0e0d; --code-fg:#cfd6dc;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg)}
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:18px;margin:0;letter-spacing:-.01em}
+header .ver,header .tag{color:var(--muted);font-size:13px}
+@media (max-width:640px){header .tag{display:none}}
+header .spacer{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.chip.bad{background:var(--bad-soft);color:var(--bad)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.run{background:var(--accent-soft);color:var(--accent)}
+nav.tabs{display:flex;gap:4px;padding:0 20px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{border:0;background:none;padding:12px 14px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;font-weight:600;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:20px;padding:20px;max-width:1400px;margin:0 auto}
+@media (max-width:980px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px 16px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 4px}
+.card p.sub{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+.field{margin:0 0 14px}
+.field label{display:block;font-weight:600;font-size:13.5px;margin-bottom:4px}
+.field .hint{color:var(--muted);font-size:12.5px;margin-top:4px}
+.row{display:flex;gap:8px;align-items:center}
+.row > input{flex:1;min-width:0}
+input[type=text],select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+input[type=text]:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:6px 0}
+.check input{margin-top:4px}
+.check small{display:block;color:var(--muted)}
+.btn{border:1px solid var(--line);background:var(--panel);padding:7px 14px;border-radius:8px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover:not(:disabled){background:var(--soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.primary:hover:not(:disabled){filter:brightness(1.07);background:var(--accent)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.small{padding:4px 10px;font-size:13px}
+.steps{display:flex;flex-direction:column;gap:10px}
+.step{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:var(--radius)}
+.step .num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-weight:700;color:var(--muted)}
+.step.done .num{background:var(--ok-soft);color:var(--ok)}
+.step.failed .num{background:var(--bad-soft);color:var(--bad)}
+.step.running .num{background:var(--accent-soft);color:var(--accent)}
+.step h3{margin:0;font-size:14.5px}
+.step p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.step .actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:640px){.step{grid-template-columns:34px 1fr}.step .actions{grid-column:1/-1;justify-content:flex-start}}
+.example{font:12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);padding:6px 10px;border-radius:6px;display:inline-block;word-break:break-all}
+.note{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-size:13.5px;margin-top:12px}
+.warnbox{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:13.5px;margin-bottom:16px}
+.list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.list .item{display:flex;gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;word-break:break-all}
+.list .item span{flex:1}
+.empty{color:var(--muted);font-size:13.5px;padding:6px 0}
+
+/* activity */
+aside{position:sticky;top:12px;align-self:start}
+@media (max-width:980px){aside{position:static}}
+.act-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.act-head h2{margin:0;flex:1;font-size:15px}
+.cmd{font:12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted);word-break:break-all;margin-bottom:10px}
+.plabel{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;margin-bottom:6px}
+.plabel b{font-weight:600}
+.plabel span{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;position:relative}
+.bar > i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .3s}
+.bar.indet > i{width:30% !important;position:absolute;animation:slide 1.2s ease-in-out infinite}
+@keyframes slide{0%{left:-30%}100%{left:100%}}
+@media (prefers-reduced-motion:reduce){.bar.indet > i{animation:none;left:0;width:100%;opacity:.4}}
+.meta{display:flex;gap:14px;color:var(--muted);font-size:12.5px;margin:8px 0 12px;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+pre.log{background:var(--code);color:var(--code-fg);border-radius:8px;padding:10px 12px;height:340px;overflow:auto;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0;white-space:pre-wrap;word-break:break-word}
+pre.log .w{color:#f0b46a}
+pre.log .e{color:#ff8f84}
+.loghead{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.hist{list-style:none;margin:0;padding:0;font-size:13px}
+.hist li{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.hist li span.t{flex:1;word-break:break-all}
+.hist li span.d{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* folder picker */
+dialog{border:1px solid var(--line);border-radius:12px;padding:0;background:var(--panel);color:var(--fg);width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.pk{display:flex;flex-direction:column;max-height:calc(100vh - 40px)}
+.pk-head{padding:14px 16px;border-bottom:1px solid var(--line)}
+.pk-head h2{margin:0 0 10px;font-size:15px}
+.pk-body{display:grid;grid-template-columns:170px 1fr;min-height:0;flex:1}
+@media (max-width:640px){.pk-body{grid-template-columns:1fr}.pk-places{display:flex;flex-wrap:wrap;border-right:0!important;border-bottom:1px solid var(--line)}}
+.pk-places{border-right:1px solid var(--line);padding:8px;overflow:auto}
+.pk-places button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:640px){.pk-places button{width:auto}}
+.pk-places button:hover{background:var(--soft)}
+.pk-list{overflow:auto;padding:6px;min-height:240px;max-height:50vh}
+.pk-list button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:14px}
+.pk-list button:hover,.pk-list button:focus{background:var(--soft);outline:none}
+.pk-list .ico{width:16px;height:16px;flex:none;color:var(--muted)}
+.pk-info{padding:8px 16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.pk-foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.pk-foot .spacer{flex:1}
+.err{color:var(--bad);font-size:13px;margin-top:6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1><span aria-hidden="true">🥡</span> Doggy Bag</h1>
+  <span class="tag">take your Google Photos home</span>
+  <span class="ver" id="ver"></span>
+  <span class="spacer"></span>
+  <span class="chip" id="exifChip">checking exiftool…</span>
+</header>
+<nav class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-tab="takeout">Clean up a takeout</button>
+  <button role="tab" aria-selected="false" data-tab="tools">Library tools</button>
+  <button role="tab" aria-selected="false" data-tab="merge">Merge libraries</button>
+</nav>
+
+<main>
+<div>
+  <div class="warnbox" id="noExif" hidden>
+    exiftool was not found. Install it first (Debian/Ubuntu: <code>sudo apt install libimage-exiftool-perl</code>,
+    macOS: <code>brew install exiftool</code>), then restart Doggy Bag.
+  </div>
+
+  <!-- ============ TAKEOUT ============ -->
+  <section data-panel="takeout">
+    <div class="card">
+      <h2>1. Choose folders</h2>
+      <p class="sub">Your Takeout archives are only read. Everything is copied, nothing is deleted.</p>
+      <div class="field">
+        <label for="zips">Takeout archives</label>
+        <div class="row"><input type="text" id="zips" placeholder="Folder with all takeout-*.zip / .tgz parts"><button class="btn" data-browse="zips">Browse…</button></div>
+        <div class="hint" id="zipsInfo">Download every part into one folder. Google spreads photos and their .json files over different parts.</div>
+      </div>
+      <div class="field">
+        <label for="stage">Working folder</label>
+        <div class="row"><input type="text" id="stage" placeholder="Empty folder for the unpacked copy"><button class="btn" data-browse="stage">Browse…</button></div>
+        <div class="hint">A temporary unpacked copy, about as large as the archives. You can delete it when you are done.</div>
+      </div>
+      <div class="field">
+        <label for="library">Photo library</label>
+        <div class="row"><input type="text" id="library" placeholder="Where your organised photos go"><button class="btn" data-browse="library">Browse…</button></div>
+        <div class="hint">May already contain photos: anything already there is not copied again. That is how you merge several takeouts.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Options</h2>
+      <p class="sub">The defaults are fine for most people.</p>
+      <div class="grid2">
+        <div class="field">
+          <label for="tz">Time zone the photos were taken in</label>
+          <input type="text" id="tz" list="tzlist" placeholder="Europe/Brussels">
+          <datalist id="tzlist"></datalist>
+        </div>
+        <div class="field">
+          <label for="layout">Folders</label>
+          <select id="layout">
+            <option value="{Y}/{m}">Year / month — 2020/07</option>
+            <option value="{Y}/{Y}-{m}">Year / year-month — 2020/2020-07</option>
+            <option value="{Y}/{m}/{d}">Year / month / day — 2020/07/04</option>
+            <option value="{Y}">Year only — 2020</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="name">File names</label>
+          <select id="name">
+            <option value="{Y}-{m}-{d}_{H}-{M}-{S}">Date and time — 2020-07-04_12-00-00</option>
+            <option value="{Y}{m}{d}_{H}{M}{S}_{orig}">Date, time and original name</option>
+            <option value="{orig}">Original name — IMG_1234</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Example</label>
+          <span class="example" id="example"></span>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="move">
+        <span>Move files from the working folder instead of copying<small>Saves disk space. The working folder is emptied as it goes.</small></span></label>
+      <label class="check"><input type="checkbox" id="overwrite">
+        <span>Prefer Google's dates over the camera's<small>Only if you corrected dates in Google Photos.</small></span></label>
+    </div>
+
+    <div class="card">
+      <h2>3. Run</h2>
+      <p class="sub">Preview shows what would happen without changing anything.</p>
+      <div class="steps">
+        <div class="step" id="step-extract">
+          <div class="num">1</div>
+          <div><h3>Unpack the archives</h3><p>Into the working folder. Google's trash is left out.</p></div>
+          <div class="actions"><button class="btn small" data-run="extract" data-dry>Preview</button><button class="btn small" data-run="extract">Unpack</button></div>
+        </div>
+        <div class="step" id="step-exif">
+          <div class="num">2</div>
+          <div><h3>Put dates and places back into the photos</h3><p>From Google's .json files. Camera dates are kept.</p></div>
+          <div class="actions"><button class="btn small" data-run="exif" data-dry>Preview</button><button class="btn small" data-run="exif">Write</button></div>
+        </div>
+        <div class="step" id="step-sort">
+          <div class="num">3</div>
+          <div><h3>Copy into the library</h3><p>One copy of every photo, filed by date.</p></div>
+          <div class="actions"><button class="btn small" data-run="sort" data-dry>Preview</button><button class="btn small" data-run="sort">Copy</button></div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px;justify-content:space-between;flex-wrap:wrap">
+        <button class="btn" data-run="report-library">Show library summary</button>
+        <button class="btn primary" id="runAll">Run all three steps</button>
+      </div>
+      <div class="note"><b>Another takeout?</b> Choose its archives and a new, empty working folder, keep the same library, and run again.</div>
+    </div>
+  </section>
+
+  <!-- ============ TOOLS ============ -->
+  <section data-panel="tools" hidden>
+    <div class="card">
+      <h2>Library</h2>
+      <p class="sub">The tools below work on this library. Files are only ever moved to a quarantine folder next to it, never deleted.</p>
+      <div class="field">
+        <div class="row"><input type="text" id="toolLib" placeholder="Photo library folder"><button class="btn" data-browse="toolLib">Browse…</button></div>
+      </div>
+      <button class="btn" data-run="report-tools">Show summary</button>
+    </div>
+    <div class="card">
+      <h2>Find duplicates</h2>
+      <p class="sub">Files with exactly the same content. The copy with the cleanest name stays.</p>
+      <div class="row"><button class="btn" data-run="dedupe" data-dry>Find</button><button class="btn danger" data-run="dedupe">Move extra copies to quarantine</button></div>
+    </div>
+    <div class="card">
+      <h2>Remove photos that were in Google's trash</h2>
+      <p class="sub">For libraries made with other tools that copied the trash too.</p>
+      <div class="field">
+        <label for="trashZips">Takeout archives</label>
+        <div class="row"><input type="text" id="trashZips" placeholder="Folder with the takeout parts"><button class="btn" data-browse="trashZips">Browse…</button></div>
+      </div>
+      <div class="row"><button class="btn" data-run="detrash" data-dry>Find</button><button class="btn danger" data-run="detrash">Move to quarantine</button></div>
+    </div>
+    <div class="card">
+      <h2>Re-file by date</h2>
+      <p class="sub">Uses the folder and name choices from the first tab: <span class="example" id="example2"></span>. "Check" lists every file that is in the wrong place.</p>
+      <div class="row"><button class="btn" data-run="reorg" data-dry>Check</button><button class="btn danger" data-run="reorg">Re-file</button></div>
+    </div>
+    <div class="card">
+      <h2>Add loose photos</h2>
+      <p class="sub">Photos and videos without Google's .json files, e.g. a phone backup. Date from the file, else from its name.</p>
+      <div class="field">
+        <div class="row"><input type="text" id="adoptSrc" placeholder="Folder with photos to add"><button class="btn" data-browse="adoptSrc">Browse…</button></div>
+      </div>
+      <div class="row"><button class="btn" data-run="adopt" data-dry>Preview</button><button class="btn" data-run="adopt">Copy in</button></div>
+    </div>
+  </section>
+
+  <!-- ============ MERGE ============ -->
+  <section data-panel="merge" hidden>
+    <div class="card">
+      <h2>Merge libraries into a new one</h2>
+      <p class="sub">The source libraries are only read. A new folder is built with one copy of every photo, checked, and only then given its final name. If it stops halfway, press Merge again to continue.</p>
+      <div class="field">
+        <label>Libraries to merge</label>
+        <div class="list" id="srcList"></div>
+        <button class="btn small" id="addSrc">Add library…</button>
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label for="outParent">Create the new library in</label>
+          <div class="row"><input type="text" id="outParent" placeholder="Parent folder"><button class="btn" data-browse="outParent">Browse…</button></div>
+        </div>
+        <div class="field">
+          <label for="outName">New folder name</label>
+          <input type="text" id="outName" value="Photos-merged">
+        </div>
+      </div>
+      <div class="row"><button class="btn" data-run="merge" data-dry>Plan only</button><button class="btn primary" data-run="merge">Merge</button></div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ ACTIVITY ============ -->
+<aside>
+  <div class="card">
+    <div class="act-head"><h2 id="actTitle">Nothing running</h2><span class="chip" id="actState">idle</span></div>
+    <div class="cmd" id="actCmd">Choose your folders and press a button. Progress shows here.</div>
+    <div id="progWrap" hidden>
+      <div class="plabel"><b id="progLabel"></b><span id="progCount"></span></div>
+      <div class="bar" id="bar"><i></i></div>
+      <div class="meta"><span id="elapsed"></span><span id="eta"></span></div>
+    </div>
+    <div class="row" style="margin-bottom:12px"><button class="btn danger small" id="stop" disabled>Stop</button></div>
+    <div class="loghead"><span>Log</span><label class="check" style="margin:0"><input type="checkbox" id="follow" checked> follow</label></div>
+    <pre class="log" id="log" aria-live="polite"></pre>
+  </div>
+  <div class="card">
+    <h2>Recent tasks</h2>
+    <ul class="hist" id="hist"><li><span class="t empty">None yet</span></li></ul>
+  </div>
+</aside>
+</main>
+
+<!-- ============ FOLDER PICKER ============ -->
+<dialog id="picker">
+  <div class="pk">
+    <div class="pk-head">
+      <h2 id="pkTitle">Choose a folder</h2>
+      <div class="row"><button class="btn small" id="pkUp" title="Parent folder">↑ Up</button><input type="text" id="pkPath" aria-label="Folder path"><button class="btn small" id="pkGo">Go</button></div>
+      <div class="err" id="pkErr" hidden></div>
+    </div>
+    <div class="pk-body">
+      <div class="pk-places" id="pkPlaces"></div>
+      <div class="pk-list" id="pkList"></div>
+    </div>
+    <div class="pk-info" id="pkInfo"></div>
+    <div class="pk-foot">
+      <button class="btn small" id="pkNew">New folder…</button>
+      <span class="spacer"></span>
+      <button class="btn" id="pkCancel">Cancel</button>
+      <button class="btn primary" id="pkChoose">Choose this folder</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+const TOKEN = "__TOKEN__";
+const $ = (id) => document.getElementById(id);
+let INFO = { sep: "/", home: "" };
+
+/* ---------- API ---------- */
+async function api(path, body) {
+  const opt = { headers: { "X-Token": TOKEN } };
+  if (body !== undefined) {
+    opt.method = "POST";
+    opt.headers["Content-Type"] = "application/json";
+    opt.body = JSON.stringify(body);
+  }
+  const r = await fetch(path, opt);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
+  return data;
+}
+
+/* ---------- settings (remembered in this browser) ---------- */
+const FIELDS = ["zips", "stage", "library", "tz", "layout", "name", "toolLib", "trashZips", "adoptSrc", "outParent", "outName"];
+const CHECKS = ["move", "overwrite"];
+let mergeSources = [];
+function save() {
+  const s = {};
+  FIELDS.forEach((f) => (s[f] = $(f).value));
+  CHECKS.forEach((f) => (s[f] = $(f).checked));
+  s.mergeSources = mergeSources;
+  try { localStorage.setItem("doggy-bag", JSON.stringify(s)); } catch (e) {}
+}
+function load() {
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem("doggy-bag") || "{}"); } catch (e) {}
+  FIELDS.forEach((f) => { if (typeof s[f] === "string" && s[f] !== "") $(f).value = s[f]; });
+  CHECKS.forEach((f) => { if (typeof s[f] === "boolean") $(f).checked = s[f]; });
+  if (Array.isArray(s.mergeSources)) mergeSources = s.mergeSources.filter((x) => typeof x === "string");
+  if (!$("tz").value) {
+    try { $("tz").value = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+  }
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll("nav.tabs button").forEach((b) => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll("nav.tabs button").forEach((x) => x.setAttribute("aria-selected", x === b));
+    document.querySelectorAll("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
+    if (b.dataset.tab === "tools" && !$("toolLib").value) $("toolLib").value = $("library").value;
+    if (b.dataset.tab === "tools" && !$("trashZips").value) $("trashZips").value = $("zips").value;
+  });
+});
+
+/* ---------- example name ---------- */
+function renderExample() {
+  const v = { Y: "2020", m: "07", d: "04", H: "12", M: "00", S: "00", orig: "IMG_1234" };
+  const fill = (t) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
+  const ex = fill($("layout").value) + "/" + fill($("name").value) + ".jpg";
+  $("example").textContent = ex;
+  $("example2").textContent = ex;
+}
+
+/* ---------- time zones ---------- */
+function fillTz() {
+  let zones = [];
+  try { zones = Intl.supportedValuesOf("timeZone"); } catch (e) {
+    zones = ["Europe/London", "Europe/Brussels", "Europe/Amsterdam", "Europe/Berlin", "Europe/Paris",
+             "America/New_York", "America/Chicago", "America/Los_Angeles", "Asia/Tokyo", "Australia/Sydney", "UTC"];
+  }
+  const dl = $("tzlist");
+  zones.forEach((z) => { const o = document.createElement("option"); o.value = z; dl.appendChild(o); });
+}
+
+/* ---------- folder picker ---------- */
+let pickTarget = null, pickPath = "", pickCb = null;
+const FOLDER_SVG = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 3A1.5 1.5 0 0 1 3 1.5h3.2l1.6 1.6H13A1.5 1.5 0 0 1 14.5 4.6v7.9A1.5 1.5 0 0 1 13 14H3a1.5 1.5 0 0 1-1.5-1.5z"/></svg>';
+function openPicker(title, start, cb) {
+  pickCb = cb;
+  $("pkTitle").textContent = title;
+  $("pkErr").hidden = true;
+  const pl = $("pkPlaces");
+  pl.innerHTML = "";
+  (INFO.places || []).forEach((p) => {
+    const b = document.createElement("button");
+    b.textContent = p.name;
+    b.title = p.path;
+    b.onclick = () => browse(p.path);
+    pl.appendChild(b);
+  });
+  $("picker").showModal();
+  browse(start || INFO.home);
+}
+async function browse(path) {
+  $("pkErr").hidden = true;
+  try {
+    const d = await api("/api/ls?path=" + encodeURIComponent(path));
+    pickPath = d.path;
+    $("pkPath").value = d.path;
+    $("pkUp").disabled = !d.parent;
+    $("pkUp").onclick = () => d.parent && browse(d.parent);
+    const list = $("pkList");
+    list.innerHTML = "";
+    if (!d.dirs.length) list.innerHTML = '<div class="empty" style="padding:10px">No subfolders</div>';
+    d.dirs.forEach((name) => {
+      const b = document.createElement("button");
+      b.innerHTML = FOLDER_SVG;
+      b.appendChild(document.createTextNode(name));
+      b.onclick = () => browse(d.path.replace(/[\\/]$/, "") + d.sep + name);
+      list.appendChild(b);
+    });
+    const bits = [];
+    if (d.archives) bits.push(d.archives + " Takeout archive" + (d.archives === 1 ? "" : "s"));
+    if (d.media) bits.push(d.media + " photo" + (d.media === 1 ? "" : "s") + "/video" + (d.media === 1 ? "" : "s"));
+    if (d.other) bits.push(d.other + " other file" + (d.other === 1 ? "" : "s"));
+    $("pkInfo").textContent = "In this folder: " + (bits.length ? bits.join(", ") : "no files") + (d.writable ? "" : " · read-only");
+  } catch (e) {
+    $("pkErr").textContent = e.message;
+    $("pkErr").hidden = false;
+  }
+}
+$("pkGo").onclick = () => browse($("pkPath").value);
+$("pkPath").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); browse($("pkPath").value); } });
+$("pkCancel").onclick = () => $("picker").close();
+$("pkChoose").onclick = () => { $("picker").close(); if (pickCb) pickCb(pickPath); };
+$("pkNew").onclick = async () => {
+  const name = prompt("Name of the new folder:");
+  if (!name) return;
+  if (/[\\/]/.test(name)) { alert("Use a name without slashes."); return; }
+  try {
+    const r = await api("/api/mkdir", { path: pickPath.replace(/[\\/]$/, "") + INFO.sep + name });
+    browse(r.path);
+  } catch (e) { $("pkErr").textContent = e.message; $("pkErr").hidden = false; }
+};
+document.querySelectorAll("[data-browse]").forEach((b) => {
+  b.addEventListener("click", () => {
+    const id = b.dataset.browse;
+    const label = document.querySelector(`label[for="${id}"]`);
+    openPicker("Choose: " + (label ? label.textContent : "folder"), $(id).value, (p) => {
+      $(id).value = p; save(); if (id === "zips") checkZips();
+    });
+  });
+});
+async function checkZips() {
+  const p = $("zips").value.trim();
+  if (!p) return;
+  try {
+    const d = await api("/api/ls?path=" + encodeURIComponent(p));
+    $("zipsInfo").textContent = d.archives
+      ? `${d.archives} Takeout archive${d.archives === 1 ? "" : "s"} found in this folder.`
+      : "No .zip or .tgz files in this folder. Choose the folder that contains the downloaded parts.";
+  } catch (e) { $("zipsInfo").textContent = e.message; }
+}
+
+/* ---------- merge sources ---------- */
+function renderSources() {
+  const l = $("srcList");
+  l.innerHTML = "";
+  if (!mergeSources.length) l.innerHTML = '<div class="empty">Add at least two libraries.</div>';
+  mergeSources.forEach((p, i) => {
+    const d = document.createElement("div");
+    d.className = "item";
+    const s = document.createElement("span"); s.textContent = p;
+    const x = document.createElement("button"); x.className = "btn small"; x.textContent = "Remove";
+    x.onclick = () => { mergeSources.splice(i, 1); renderSources(); save(); };
+    d.append(s, x); l.appendChild(d);
+  });
+}
+$("addSrc").onclick = () => openPicker("Add a library to merge", $("library").value, (p) => {
+  if (!mergeSources.includes(p)) mergeSources.push(p);
+  renderSources(); save();
+});
+
+/* ---------- building commands ---------- */
+function need(id, what) {
+  const v = $(id).value.trim();
+  if (!v) { $(id).focus(); throw new Error("Choose " + what + " first."); }
+  return v;
+}
+function tzArgs() { const t = $("tz").value.trim(); return t ? ["--tz", t] : []; }
+function layoutArgs() { return ["--layout", $("layout").value, "--name", $("name").value]; }
+function buildArgs(kind, dry) {
+  const d = dry ? ["--dry-run"] : [];
+  const apply = dry ? [] : ["--apply"];
+  switch (kind) {
+    case "extract": return ["extract", "--zips", need("zips", "the Takeout archives folder"), "--stage", need("stage", "a working folder"), ...d];
+    case "exif": return ["exif", "--stage", need("stage", "a working folder"), ...tzArgs(), ...($("overwrite").checked ? ["--overwrite-dates"] : []), ...d];
+    case "sort": return ["sort", "--stage", need("stage", "a working folder"), "--library", need("library", "a photo library"), ...tzArgs(), ...layoutArgs(), ...($("move").checked ? ["--move"] : []), ...d];
+    case "report-library": return ["report", "--library", need("library", "a photo library")];
+    case "report-tools": return ["report", "--library", need("toolLib", "a library")];
+    case "dedupe": return ["dedupe", "--library", need("toolLib", "a library"), ...apply];
+    case "detrash": return ["detrash", "--takeout", need("trashZips", "the Takeout archives"), "--library", need("toolLib", "a library"), ...apply];
+    case "reorg": return ["reorg", "--library", need("toolLib", "a library"), ...tzArgs(), ...layoutArgs(), ...apply];
+    case "adopt": return ["adopt", "--src", need("adoptSrc", "a folder to add"), "--library", need("toolLib", "a library"), ...tzArgs(), ...layoutArgs(), ...d];
+    case "merge": {
+      if (mergeSources.length < 2) throw new Error("Add at least two libraries to merge.");
+      const out = need("outParent", "where to create the new library").replace(/[\\/]$/, "") + INFO.sep + need("outName", "a name for the new library");
+      return ["merge", "--sources", ...mergeSources, "--out", out, ...(dry ? ["--plan-only"] : [])];
+    }
+  }
+  throw new Error("unknown action " + kind);
+}
+const CONFIRM = {
+  dedupe: "Move the extra copies to the quarantine folder next to the library?",
+  detrash: "Move the photos that were in Google's trash to the quarantine folder next to the library?",
+  reorg: "Rename and move files inside the library? A list of every change is saved.",
+};
+const TITLES = {
+  extract: "Unpacking the archives", exif: "Writing dates and places", sort: "Copying into the library",
+  adopt: "Adding loose photos", dedupe: "Finding duplicates", detrash: "Removing trashed photos",
+  reorg: "Re-filing by date", merge: "Merging libraries", report: "Library summary",
+};
+
+/* ---------- running ---------- */
+let current = null, since = 0, chain = [], running = false, labelStart = { label: "", t: 0, done: 0 };
+async function start(args) {
+  save();
+  const r = await api("/api/run", { args });
+  current = r.id; since = 0;
+  $("log").textContent = "";
+  $("bar").firstElementChild.style.width = "0";
+  labelStart = { label: "", t: 0, done: 0 };
+  setRunning(true);
+  poll();
+}
+async function launch(kind, dry) {
+  try {
+    const args = buildArgs(kind, dry);
+    if (!dry && CONFIRM[kind] && !confirm(CONFIRM[kind])) return;
+    if (!dry && kind === "sort" && $("move").checked && !confirm("Files will be MOVED out of the working folder. Continue?")) return;
+    chain = [];
+    await start(args);
+  } catch (e) { alert(e.message); }
+}
+document.querySelectorAll("[data-run]").forEach((b) => b.addEventListener("click", () => launch(b.dataset.run, b.hasAttribute("data-dry"))));
+$("runAll").onclick = async () => {
+  try {
+    const steps = ["extract", "exif", "sort"].map((k) => buildArgs(k, false));
+    if ($("move").checked && !confirm("Files will be MOVED out of the working folder. Continue?")) return;
+    chain = steps.slice(1);
+    await start(steps[0]);
+  } catch (e) { alert(e.message); }
+};
+$("stop").onclick = async () => { chain = []; try { await api("/api/cancel", {}); } catch (e) {} };
+
+function setRunning(on) {
+  running = on;
+  document.querySelectorAll("[data-run], #runAll").forEach((b) => (b.disabled = on));
+  $("stop").disabled = !on;
+}
+function fmtDur(s) {
+  s = Math.max(0, Math.round(s));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return h ? `${h}h ${m}m` : m ? `${m}m ${String(x).padStart(2, "0")}s` : `${x}s`;
+}
+const nf = new Intl.NumberFormat();
+function stepFor(args) { return ["extract", "exif", "sort"].includes(args[0]) && !args.includes("--dry-run") ? args[0] : null; }
+const stepState = {};
+function markStep(name, state) {
+  if (!name) return;
+  stepState[name] = state;
+  const el = $("step-" + name);
+  if (el) el.className = "step " + state;
+}
+
+function appendLog(lines) {
+  const log = $("log");
+  const frag = document.createDocumentFragment();
+  lines.forEach((l) => {
+    const s = document.createElement("span");
+    if (/^warning:/i.test(l)) s.className = "w";
+    else if (/^(ERROR|Traceback|error:)/.test(l) || /Error:/.test(l)) s.className = "e";
+    s.textContent = l + "\n";
+    frag.appendChild(s);
+  });
+  log.appendChild(frag);
+  while (log.childNodes.length > 5000) log.removeChild(log.firstChild);
+  if ($("follow").checked) log.scrollTop = log.scrollHeight;
+}
+
+function showJob(j) {
+  const cmd = j.args[0];
+  const dry = j.args.includes("--dry-run") || j.args.includes("--plan-only") ||
+              (["dedupe", "detrash", "reorg"].includes(cmd) && !j.args.includes("--apply"));
+  $("actTitle").textContent = (TITLES[cmd] || cmd) + (dry ? " (preview)" : "");
+  $("actCmd").textContent = "doggy-bag " + j.args.map((a) => (/\s/.test(a) ? JSON.stringify(a) : a)).join(" ");
+  const st = $("actState");
+  st.textContent = { running: "running", done: "finished", failed: "failed", cancelled: "stopped" }[j.state];
+  st.className = "chip " + { running: "run", done: "ok", failed: "bad", cancelled: "warn" }[j.state];
+  const p = j.progress;
+  $("progWrap").hidden = !p && j.state !== "running";
+  const end = j.ended || j.now;
+  $("elapsed").textContent = "elapsed " + fmtDur(end - j.started);
+  const bar = $("bar");
+  if (j.state !== "running") {
+    bar.classList.remove("indet");
+    bar.firstElementChild.style.width = j.state === "done" ? "100%" : bar.firstElementChild.style.width;
+    $("progLabel").textContent = j.state === "done" ? "Done" : j.state === "cancelled" ? "Stopped" : "Failed — see the log";
+    $("progCount").textContent = "";
+    $("eta").textContent = "";
+    return;
+  }
+  if (!p) { bar.classList.add("indet"); $("progLabel").textContent = "Starting…"; $("progCount").textContent = ""; return; }
+  if (p.label !== labelStart.label) labelStart = { label: p.label, t: j.now, done: p.done };
+  $("progLabel").textContent = p.label;
+  if (p.total === null) {
+    bar.classList.add("indet");
+    $("progCount").textContent = p.done ? nf.format(p.done) : "";
+    $("eta").textContent = "";
+  } else {
+    bar.classList.remove("indet");
+    const pct = p.total ? Math.min(100, (100 * p.done) / p.total) : 100;
+    bar.firstElementChild.style.width = pct.toFixed(1) + "%";
+    $("progCount").textContent = `${nf.format(p.done)} / ${nf.format(p.total)} · ${Math.floor(pct)}%`;
+    const dt = j.now - labelStart.t, dn = p.done - labelStart.done;
+    $("eta").textContent = dt > 3 && dn > 0 && p.done < p.total ? "about " + fmtDur(((p.total - p.done) * dt) / dn) + " left" : "";
+  }
+}
+
+function showHistory(h) {
+  const ul = $("hist");
+  ul.innerHTML = "";
+  if (!h.length) { ul.innerHTML = '<li><span class="t empty">None yet</span></li>'; return; }
+  h.slice(0, 8).forEach((j) => {
+    const li = document.createElement("li");
+    const c = document.createElement("span");
+    c.className = "chip " + { running: "run", done: "ok", failed: "bad", cancelled: "warn" }[j.state];
+    c.textContent = { running: "running", done: "ok", failed: "failed", cancelled: "stopped" }[j.state];
+    const t = document.createElement("span"); t.className = "t";
+    t.textContent = (TITLES[j.args[0]] || j.args[0]) + (j.args.includes("--dry-run") || j.args.includes("--plan-only") ? " (preview)" : "");
+    const d = document.createElement("span"); d.className = "d";
+    d.textContent = j.ended ? fmtDur(j.ended - j.started) : "";
+    li.append(c, t, d); ul.appendChild(li);
+  });
+}
+
+let pollTimer = null;
+async function poll() {
+  clearTimeout(pollTimer);
+  try {
+    const r = await api("/api/job?since=" + since + (current ? "&id=" + current : ""));
+    showHistory(r.history || []);
+    const j = r.job;
+    if (j) {
+      if (current === null) { current = j.id; }
+      if (j.lines.length) appendLog(j.lines);
+      since = j.next;
+      showJob(j);
+      markStep(stepFor(j.args), { done: "done", running: "running", failed: "failed", cancelled: "" }[j.state]);
+      if (j.state === "running") {
+        setRunning(true);
+      } else if (running) {
+        setRunning(false);
+        if (j.state === "done" && chain.length) {
+          const next = chain.shift();
+          appendLog(["", "── next step ──"]);
+          try { await start(next); return; } catch (e) { alert(e.message); }
+        } else {
+          chain = [];
+        }
+      }
+    }
+  } catch (e) {
+    $("actState").textContent = "disconnected";
+    $("actState").className = "chip bad";
+    $("actCmd").textContent = "Lost contact with Doggy Bag. Is it still running in the terminal?";
+  }
+  pollTimer = setTimeout(poll, running ? 500 : 2000);
+}
+
+/* ---------- init ---------- */
+(async function init() {
+  load();
+  fillTz();
+  renderExample();
+  renderSources();
+  ["layout", "name"].forEach((id) => $(id).addEventListener("change", () => { renderExample(); save(); }));
+  FIELDS.forEach((id) => $(id).addEventListener("change", save));
+  CHECKS.forEach((id) => $(id).addEventListener("change", save));
+  $("zips").addEventListener("change", checkZips);
+  try {
+    INFO = await api("/api/info");
+    $("ver").textContent = "v" + INFO.version;
+    const c = $("exifChip");
+    c.textContent = INFO.exiftool ? "exiftool found" : "exiftool missing";
+    c.className = "chip " + (INFO.exiftool ? "ok" : "bad");
+    $("noExif").hidden = INFO.exiftool;
+    if (!$("outParent").value && $("library").value) {
+      $("outParent").value = $("library").value.replace(/[\\/][^\\/]*[\\/]?$/, "") || INFO.home;
+    }
+  } catch (e) {
+    $("exifChip").textContent = "not connected";
+    $("exifChip").className = "chip bad";
+  }
+  checkZips();
+  poll();
+})();
+</script>
+</body>
+</html>
