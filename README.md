@@ -1,4 +1,8 @@
-# Doggy Bag 🥡
+<p align="center">
+  <img src="docs/logo.png" width="200" alt="Doggy Bag logo: a white takeaway bag">
+</p>
+
+<h1 align="center">Doggy Bag</h1>
 
 **Take your Google Photos home.** Doggy Bag turns one or more Google Photos
 Takeout exports into a single, clean, deduplicated photo library on your own disk:
